@@ -7,6 +7,8 @@ export class Student extends Model {
     parent_name;
     parent_number;
     image_url;
+    leftAt;
+    joinedAt;
 }
 Student.init({
     id: {
@@ -37,6 +39,16 @@ Student.init({
     image_url: {
         type: DataTypes.STRING,
         allowNull: false
+    },
+    leftAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        defaultValue: null
+    },
+    joinedAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: DataTypes.NOW
     }
 }, {
     tableName: "students",

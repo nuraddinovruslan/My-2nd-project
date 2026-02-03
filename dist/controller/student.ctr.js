@@ -1,9 +1,37 @@
 import { Student } from "../model/student.model.js";
-Student.sync({ force: false });
+import { parse } from "node:path";
+import { Op } from "sequelize";
+Student.sync({ force: true });
 export const getAllStudents = async (req, res, next) => {
     try {
-        const student = await Student.findAll();
-        res.status(200).json(student);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const offset = (page - 1) * limit;
+        const search = String(req.query.search)?.trim() || "";
+        let whereClause = {};
+        if (search) {
+            whereClause = {
+                [Op.or]: [
+                    { full_name: { [Op.iLike]: `%${search}%` } },
+                    { phone_number: { [Op.iLike]: `%${search}%` } },
+                    { profession: { [Op.iLike]: `%${search}%` } },
+                    { parent_name: { [Op.iLike]: `%${search}%` } },
+                ]
+            };
+        }
+        const { count, rows: students } = await Student.findAndCountAll({
+            where: whereClause,
+            limit,
+            offset,
+            raw: true
+        });
+        const totalPages = Math.ceil(count / limit);
+        res.status(200).json({
+            totalPages,
+            prev: page > 1 ? { page: page - 1, limit } : undefined,
+            next: totalPages > page ? { page: page + 1, limit } : undefined,
+            students
+        });
     }
     catch (error) {
         res.status(500).send({ message: error.message });
@@ -11,8 +39,8 @@ export const getAllStudents = async (req, res, next) => {
 };
 export const addStudents = async (req, res, next) => {
     try {
-        const { full_name, phone_number, profession, parent_name, parent_number, image_url } = req.body;
-        await Student.create({ full_name, phone_number, profession, parent_name, parent_number, image_url });
+        const { full_name, phone_number, profession, parent_name, parent_number, image_url, } = req.body;
+        await Student.create({ full_name, phone_number, profession, parent_name, parent_number, image_url, joinedAt: new Date() });
         res.status(201).json({ message: "Student created successfully" });
     }
     catch (error) {
@@ -30,6 +58,21 @@ export const UpdateStudents = async (req, res, next) => {
         }
         await Student.update({ full_name, phone_number, profession, parent_name, parent_number, image_url }, { where: { id: newId } });
         res.status(200).json({ message: "Updated successfully" });
+    }
+    catch (error) {
+        res.status(500).send({ message: error.message });
+    }
+};
+export const leftStudent = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const newId = Number(id);
+        const foundedSstudent = await Student.findByPk(newId);
+        if (!foundedSstudent) {
+            return res.status(404).json({ message: "Student not found" });
+        }
+        await Student.update({ leftAt: new Date() }, { where: { id: newId } });
+        res.status(200).json({ message: "Left student successfully" });
     }
     catch (error) {
         res.status(500).send({ message: error.message });

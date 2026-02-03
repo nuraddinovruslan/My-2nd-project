@@ -6,5 +6,7 @@ export declare class Student extends Model {
     parent_name: string;
     parent_number: string;
     image_url: string;
+    leftAt?: Date | null;
+    joinedAt: Date;
 }
 //# sourceMappingURL=student.model.d.ts.map

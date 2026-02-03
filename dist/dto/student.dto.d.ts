@@ -13,5 +13,7 @@ export interface UpdateStudentDTO {
     parent_name?: string;
     parent_number?: string;
     image_url?: string;
+    joinedAt?: Date;
+    leftAt?: Date;
 }
 //# sourceMappingURL=student.dto.d.ts.map
